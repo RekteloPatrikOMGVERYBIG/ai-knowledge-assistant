@@ -1,4 +1,4 @@
-import { JSDOM } from "jsdom";
+import { parseHTML } from "linkedom";
 import { Readability } from "@mozilla/readability";
 
 export class UrlExtractionError extends Error {}
@@ -32,8 +32,8 @@ export async function extractUrlContent(
   }
 
   const html = await response.text();
-  const dom = new JSDOM(html, { url });
-  const reader = new Readability(dom.window.document);
+  const { document } = parseHTML(html);
+  const reader = new Readability(document);
   const article = reader.parse();
 
   if (!article || !article.textContent || article.textContent.trim().length < 50) {
