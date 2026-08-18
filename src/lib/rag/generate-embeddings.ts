@@ -1,19 +1,28 @@
-import { openai } from "@/lib/openai/client";
+import { gemini } from "@/lib/gemini/client";
 
-const EMBEDDING_MODEL = "text-embedding-3-small";
-
+const EMBEDDING_MODEL = "gemini-embedding-001";
 
 export async function generateEmbeddings(
   chunks: string[]
 ): Promise<number[][]> {
   if (chunks.length === 0) return [];
 
-  const response = await openai.embeddings.create({
+  const response = await gemini.models.embedContent({
     model: EMBEDDING_MODEL,
-    input: chunks,
+    contents: chunks,
+    config: {
+      outputDimensionality: 768,
+    },
   });
 
-  return response.data
-    .sort((a, b) => a.index - b.index)
-    .map((item) => item.embedding);
+  if (!response.embeddings) {
+    throw new Error("Gemini returned no embeddings");
+  }
+
+  return response.embeddings.map((item) => {
+    if (!item.values) {
+      throw new Error("Gemini returned an embedding with no values");
+    }
+    return item.values;
+  });
 }
