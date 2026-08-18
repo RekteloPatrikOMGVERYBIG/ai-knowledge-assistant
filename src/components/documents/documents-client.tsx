@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import type { Document } from "@/lib/types";
 import { DocumentCard } from "./document-card";
 import { NewDocumentModal } from "./new-document-modal";
@@ -11,10 +11,20 @@ export function DocumentsClient({
   initialDocuments: Document[];
 }) {
   const [modalOpen, setModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const filteredDocuments = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return initialDocuments;
+
+    return initialDocuments.filter((doc) =>
+      doc.title.toLowerCase().includes(query)
+    );
+  }, [initialDocuments, searchQuery]);
 
   return (
     <div className="p-8">
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-white">Documents</h1>
           <p className="mt-1 text-sm text-slate-400">
@@ -23,11 +33,36 @@ export function DocumentsClient({
         </div>
         <button
           onClick={() => setModalOpen(true)}
-          className="rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-indigo-500/25 transition hover:opacity-90"
+          className="shrink-0 rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-indigo-500/25 transition hover:opacity-90"
         >
           + New document
         </button>
       </div>
+
+      {initialDocuments.length > 0 && (
+        <div className="relative mb-6 max-w-sm">
+          <svg
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={2}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
+            />
+          </svg>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search documents..."
+            className="w-full rounded-lg border border-white/10 bg-white/5 py-2 pl-10 pr-3 text-sm text-white placeholder-slate-500 outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+          />
+        </div>
+      )}
 
       {initialDocuments.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 py-24">
@@ -53,9 +88,15 @@ export function DocumentsClient({
             Click &quot;New document&quot; to add your first one
           </p>
         </div>
+      ) : filteredDocuments.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 py-24">
+          <p className="text-sm font-medium text-slate-300">
+            No documents match &quot;{searchQuery}&quot;
+          </p>
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {initialDocuments.map((doc) => (
+          {filteredDocuments.map((doc) => (
             <DocumentCard key={doc.id} document={doc} />
           ))}
         </div>
