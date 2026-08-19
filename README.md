@@ -42,7 +42,7 @@ KnowledgeAI is a document-grounded AI assistant. Create a knowledge base, add te
 4. Start the development server:
 
    ```bash
-   npm.cmd run dev
+   npm run dev
    ```
 
 5. Open http://localhost:3000.
