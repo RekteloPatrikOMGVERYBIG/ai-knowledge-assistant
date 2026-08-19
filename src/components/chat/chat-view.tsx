@@ -89,8 +89,8 @@ export function ChatView({
   }
 
   return (
-    <div className="flex h-screen flex-col">
-      <header className="flex items-center gap-3 border-b border-white/10 px-6 py-4">
+    <div className="flex h-[100dvh] flex-col bg-slate-950">
+      <header className="flex items-center gap-3 border-b border-white/10 bg-slate-900/60 px-4 py-4 backdrop-blur-xl sm:px-6">
         <Link
           href="/dashboard"
           className="rounded-lg p-1.5 text-slate-400 transition hover:bg-white/5 hover:text-white"
@@ -124,10 +124,10 @@ export function ChatView({
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-6 py-6">
+      <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
         {messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-center">
-            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-white/5">
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-500/10 animate-pulse">
               <svg
                 className="h-7 w-7 text-slate-500"
                 fill="none"
@@ -166,26 +166,26 @@ export function ChatView({
         )}
       </div>
 
-      <div className="border-t border-white/10 px-6 py-4">
+      <div className="border-t border-white/10 bg-slate-900/50 px-4 py-4 backdrop-blur-xl sm:px-6">
         <div className="mx-auto max-w-2xl">
           {error && (
             <p className="mb-2 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-400">
               {error}
             </p>
           )}
-          <form onSubmit={handleSubmit} className="flex gap-2">
+          <form onSubmit={handleSubmit} className="flex gap-2 rounded-2xl border border-white/10 bg-white/[0.035] p-1.5 shadow-xl shadow-black/10">
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={`Ask a question about this ${isKnowledgeBaseChat ? "knowledge base" : "document"}...`}
               disabled={isSending}
-              className="flex-1 rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 disabled:opacity-50"
+              className="flex-1 rounded-xl border-0 bg-transparent px-3 py-2.5 text-sm text-white placeholder-slate-500 outline-none disabled:opacity-50"
             />
             <button
               type="submit"
               disabled={isSending || input.trim().length === 0}
-              className="rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 px-5 py-2.5 text-sm font-medium text-white shadow-lg shadow-indigo-500/25 transition hover:opacity-90 disabled:opacity-50"
+              className="button-primary px-5 disabled:opacity-50"
             >
               Send
             </button>

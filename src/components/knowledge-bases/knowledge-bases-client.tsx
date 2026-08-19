@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { KnowledgeBase } from "@/lib/types";
+import { KnowledgeBaseActions } from "./knowledge-base-actions";
 
 export function KnowledgeBasesClient({ knowledgeBases }: { knowledgeBases: KnowledgeBase[] }) {
   const router = useRouter();
@@ -41,29 +42,38 @@ export function KnowledgeBasesClient({ knowledgeBases }: { knowledgeBases: Knowl
   }
 
   return (
-    <div className="p-8">
-      <div className="mb-8 flex items-center justify-between gap-4">
+    <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-8 sm:py-12 animate-enter">
+      <div className="relative mb-8 overflow-hidden rounded-3xl border border-white/10 bg-slate-900/60 px-6 py-8 shadow-2xl shadow-indigo-950/30 sm:px-9 sm:py-10">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-indigo-500/25 blur-3xl" />
+        <div className="relative flex items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-white">Knowledge bases</h1>
-          <p className="mt-1 text-sm text-slate-400">Group documents and ask questions across all of them</p>
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-indigo-300">Knowledge workspace</p>
+          <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Your knowledge, ready to answer.</h1>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-slate-400 sm:text-base">Group documents and ask grounded questions across all of them.</p>
         </div>
-        <button onClick={() => setIsOpen(true)} className="rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-indigo-500/25 transition hover:opacity-90">
+        <button onClick={() => setIsOpen(true)} className="button-primary shrink-0">
           + New knowledge base
         </button>
+        </div>
       </div>
 
       {knowledgeBases.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-white/10 py-20 text-center">
+        <div className="rounded-3xl border border-dashed border-white/10 bg-white/[0.025] py-20 text-center">
           <p className="text-sm font-medium text-slate-300">No knowledge bases yet</p>
           <p className="mt-1 text-sm text-slate-500">Create one, then add your documents and URLs.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {knowledgeBases.map((knowledgeBase) => (
-            <Link key={knowledgeBase.id} href={`/dashboard/knowledge-bases/${knowledgeBase.id}`} className="rounded-xl border border-white/10 bg-white/5 p-5 transition hover:border-indigo-500/50 hover:bg-white/[0.07]">
-              <h2 className="text-base font-medium text-white">{knowledgeBase.name}</h2>
-              <p className="mt-2 line-clamp-2 text-sm text-slate-400">{knowledgeBase.description || "No description"}</p>
-            </Link>
+            <div key={knowledgeBase.id} className="group card-lift relative animate-enter overflow-hidden rounded-2xl border border-white/10 bg-slate-900/55 p-5">
+              <KnowledgeBaseActions knowledgeBase={knowledgeBase} />
+              <Link href={`/dashboard/knowledge-bases/${knowledgeBase.id}`} className="block">
+                <div className="mb-8 flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500/30 to-violet-500/20 text-lg text-indigo-200">✦</div>
+                <h2 className="text-lg font-semibold text-white">{knowledgeBase.name}</h2>
+                <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-slate-400">{knowledgeBase.description || "No description yet."}</p>
+                <p className="mt-6 text-xs font-medium text-indigo-300">Open workspace →</p>
+              </Link>
+            </div>
           ))}
         </div>
       )}

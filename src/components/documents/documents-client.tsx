@@ -28,23 +28,24 @@ export function DocumentsClient({
   }, [initialDocuments, searchQuery]);
 
   return (
-    <div className="p-8">
-      <div className="mb-6 flex items-center justify-between gap-4">
+    <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-8 sm:py-12 animate-enter">
+      <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-semibold text-white">{knowledgeBaseName ?? "Documents"}</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300">{knowledgeBaseName ? "Knowledge base" : "Sources"}</p>
+          <h1 className="text-3xl font-semibold tracking-tight text-white">{knowledgeBaseName ?? "Documents"}</h1>
+          <p className="mt-2 text-sm text-slate-400">
             {knowledgeBaseName ? "Add documents, then ask one question across all of them" : "Add text or a link to start asking questions"}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {knowledgeBaseId && (
-            <Link href={`/dashboard/knowledge-bases/${knowledgeBaseId}/chat`} className="rounded-lg border border-indigo-400/40 px-4 py-2.5 text-sm font-medium text-indigo-200 transition hover:bg-indigo-500/10">
+            <Link href={`/dashboard/knowledge-bases/${knowledgeBaseId}/chat`} className="button-secondary border border-indigo-400/40 text-indigo-200 hover:bg-indigo-500/10">
               Open chat
             </Link>
           )}
           <button
             onClick={() => setModalOpen(true)}
-            className="shrink-0 rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-indigo-500/25 transition hover:opacity-90"
+            className="button-primary shrink-0"
           >
             + New document
           </button>
@@ -77,7 +78,7 @@ export function DocumentsClient({
       )}
 
       {initialDocuments.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 py-24">
+          <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-white/10 bg-white/[0.025] py-24">
           <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-white/5">
             <svg
               className="h-7 w-7 text-slate-500"
@@ -101,7 +102,7 @@ export function DocumentsClient({
           </p>
         </div>
       ) : filteredDocuments.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 py-24">
+          <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-white/10 py-24">
           <p className="text-sm font-medium text-slate-300">
             No documents match &quot;{searchQuery}&quot;
           </p>
