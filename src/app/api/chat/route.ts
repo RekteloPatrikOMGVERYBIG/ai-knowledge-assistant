@@ -11,13 +11,16 @@ const MATCH_COUNT = 5;
 const CITATION_EXCERPT_LENGTH = 280;
 
 type ChatRequestBody = {
-  documentId: string;
+  documentId?: string;
+  knowledgeBaseId?: string;
   chatId?: string;
   message: string;
 };
 
 type RetrievedChunk = {
   content: string;
+  document_title?: string;
+  source_url?: string | null;
 };
 
 function formatCitationExcerpt(content: string): string {
@@ -90,32 +93,43 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const { documentId, message } = body;
+  const { documentId, knowledgeBaseId, message } = body;
   let { chatId } = body;
 
-  if (!documentId || !message || message.trim().length === 0) {
+  if ((!documentId && !knowledgeBaseId) || (documentId && knowledgeBaseId) || !message || message.trim().length === 0) {
     return NextResponse.json(
-      { error: "documentId and message are required" },
+      { error: "Provide exactly one chat target and a message" },
       { status: 400 }
     );
   }
 
-  // Verify the document exists and belongs to the user (RLS-scoped read).
-  const { data: document } = await supabase
-    .from("documents")
-    .select("id, status")
-    .eq("id", documentId)
-    .single();
+  if (documentId) {
+    const { data: document } = await supabase
+      .from("documents")
+      .select("id, status")
+      .eq("id", documentId)
+      .single();
 
-  if (!document) {
-    return NextResponse.json({ error: "Document not found" }, { status: 404 });
-  }
+    if (!document) {
+      return NextResponse.json({ error: "Document not found" }, { status: 404 });
+    }
 
-  if (document.status !== "ready") {
-    return NextResponse.json(
-      { error: "Document is not ready yet" },
-      { status: 409 }
-    );
+    if (document.status !== "ready") {
+      return NextResponse.json(
+        { error: "Document is not ready yet" },
+        { status: 409 }
+      );
+    }
+  } else {
+    const { data: knowledgeBase } = await supabase
+      .from("knowledge_bases")
+      .select("id")
+      .eq("id", knowledgeBaseId!)
+      .single();
+
+    if (!knowledgeBase) {
+      return NextResponse.json({ error: "Knowledge base not found" }, { status: 404 });
+    }
   }
 
   const admin = createAdminClient();
@@ -125,7 +139,8 @@ export async function POST(request: NextRequest) {
     const { data: newChat, error: chatError } = await admin
       .from("chats")
       .insert({
-        document_id: documentId,
+        document_id: documentId ?? null,
+        knowledge_base_id: knowledgeBaseId ?? null,
         user_id: user.id,
         title: message.trim().slice(0, 60),
       })
@@ -146,7 +161,7 @@ export async function POST(request: NextRequest) {
       .from("chats")
       .select("id")
       .eq("id", chatId)
-      .eq("document_id", documentId)
+      .eq(documentId ? "document_id" : "knowledge_base_id", documentId ?? knowledgeBaseId!)
       .single();
 
     if (!existingChat) {
@@ -166,14 +181,17 @@ export async function POST(request: NextRequest) {
   try {
     const [queryEmbedding] = await generateEmbeddings([message.trim()]);
 
-    const { data: matches, error: matchError } = await admin.rpc(
-      "match_document_chunks",
-      {
-        query_embedding: queryEmbedding,
-        match_document_id: documentId,
-        match_count: MATCH_COUNT,
-      }
-    );
+    const { data: matches, error: matchError } = documentId
+      ? await admin.rpc("match_document_chunks", {
+          query_embedding: queryEmbedding,
+          match_document_id: documentId,
+          match_count: MATCH_COUNT,
+        })
+      : await admin.rpc("match_knowledge_base_chunks", {
+          query_embedding: queryEmbedding,
+          match_knowledge_base_id: knowledgeBaseId,
+          match_count: MATCH_COUNT,
+        });
 
     if (matchError) {
       throw new Error(matchError.message);
@@ -190,18 +208,18 @@ export async function POST(request: NextRequest) {
 
   if (contextChunks.length === 0) {
     return NextResponse.json(
-      { error: "No relevant content found in this document" },
+      { error: "No relevant content found" },
       { status: 422 }
     );
   }
 
   // --- Generation step ---
-  const systemPrompt = `You are a helpful assistant answering questions about a specific document.
+  const systemPrompt = `You are a helpful assistant answering questions from a knowledge source.
 Only use the provided context to answer. If the answer is not in the context, say you don't know based on the document.
 Keep answers concise and directly relevant to the question. Cite every factual claim with the relevant context number in square brackets, for example: "The trial lasts 14 days. [2]". Never cite a number that is not in the provided context.
 
-Context from the document:
-${contextChunks.map((chunk, i) => `[${i + 1}] ${chunk.content}`).join("\n\n")}`;
+Context:
+${contextChunks.map((chunk, i) => `[${i + 1}]${chunk.document_title ? ` Source: ${chunk.document_title}` : ""}\n${chunk.content}`).join("\n\n")}`;
 
   let assistantReply: string;
   try {
@@ -217,10 +235,10 @@ ${contextChunks.map((chunk, i) => `[${i + 1}] ${chunk.content}`).join("\n\n")}`;
   const citations = contextChunks
     .map(
       (chunk, index) =>
-        `[${index + 1}] ${formatCitationExcerpt(chunk.content)}`
+        `[${index + 1}]${chunk.document_title ? ` ${chunk.document_title} -` : ""} ${formatCitationExcerpt(chunk.content)}${chunk.source_url ? `\n${chunk.source_url}` : ""}`
     )
     .join("\n");
-  assistantReply = `${assistantReply.trim()}\n\nSources from this document:\n${citations}`;
+  assistantReply = `${assistantReply.trim()}\n\nSources:\n${citations}`;
 
   const { data: savedMessage, error: saveError } = await admin
     .from("messages")

@@ -2,7 +2,9 @@ import type { ChatMessage as ChatMessageType } from "@/lib/types";
 
 export function ChatMessageItem({ message }: { message: ChatMessageType }) {
   const isUser = message.role === "user";
-  const [answer, sources] = message.content.split("\n\nSources from this document:\n");
+  const [answer, sources] = message.content.includes("\n\nSources:\n")
+    ? message.content.split("\n\nSources:\n")
+    : message.content.split("\n\nSources from this document:\n");
 
   return (
     <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>

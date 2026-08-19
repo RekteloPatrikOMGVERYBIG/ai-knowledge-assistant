@@ -2,18 +2,22 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import type { Document, Chat, ChatMessage } from "@/lib/types";
+import type { Document, KnowledgeBase, Chat, ChatMessage } from "@/lib/types";
 import { ChatMessageItem } from "./chat-message";
 
 export function ChatView({
   document,
+  knowledgeBase,
   initialChat,
   initialMessages,
 }: {
-  document: Document;
+  document?: Document;
+  knowledgeBase?: KnowledgeBase;
   initialChat: Chat | null;
   initialMessages: ChatMessage[];
 }) {
+  const isKnowledgeBaseChat = Boolean(knowledgeBase);
+  const chatTitle = knowledgeBase?.name ?? document!.title;
   const [chatId, setChatId] = useState<string | null>(
     initialChat?.id ?? null
   );
@@ -50,7 +54,8 @@ export function ChatView({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          documentId: document.id,
+          documentId: document?.id,
+          knowledgeBaseId: knowledgeBase?.id,
           chatId: chatId ?? undefined,
           message: trimmed,
         }),
@@ -107,11 +112,13 @@ export function ChatView({
         </Link>
         <div className="min-w-0">
           <h1 className="truncate text-base font-medium text-white">
-            {document.title}
+            {chatTitle}
           </h1>
-          {document.source_type === "url" && document.source_url && (
+          {isKnowledgeBaseChat ? (
+            <p className="truncate text-xs text-slate-500">Knowledge base</p>
+          ) : document!.source_type === "url" && document!.source_url && (
             <p className="truncate text-xs text-slate-500">
-              {document.source_url}
+              {document!.source_url}
             </p>
           )}
         </div>
@@ -136,7 +143,7 @@ export function ChatView({
               </svg>
             </div>
             <p className="mb-1 text-sm font-medium text-slate-300">
-              Ask anything about this document
+              Ask anything about this {isKnowledgeBaseChat ? "knowledge base" : "document"}
             </p>
             <p className="text-sm text-slate-500">
               Answers are based only on the content you added
@@ -171,7 +178,7 @@ export function ChatView({
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask a question about this document..."
+              placeholder={`Ask a question about this ${isKnowledgeBaseChat ? "knowledge base" : "document"}...`}
               disabled={isSending}
               className="flex-1 rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 disabled:opacity-50"
             />

@@ -1,14 +1,14 @@
 import { createClient } from "@/lib/supabase/server";
-import { DocumentsClient } from "@/components/documents/documents-client";
-import type { Document } from "@/lib/types";
+import { KnowledgeBasesClient } from "@/components/knowledge-bases/knowledge-bases-client";
+import type { KnowledgeBase } from "@/lib/types";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
 
-  const { data: documents } = await supabase
-    .from("documents")
-    .select("id, title, source_type, source_url, status, created_at")
+  const { data: knowledgeBases } = await supabase
+    .from("knowledge_bases")
+    .select("id, name, description, created_at")
     .order("created_at", { ascending: false });
 
-  return <DocumentsClient initialDocuments={(documents as Document[]) ?? []} />;
+  return <KnowledgeBasesClient knowledgeBases={(knowledgeBases as KnowledgeBase[]) ?? []} />;
 }

@@ -8,9 +8,11 @@ type Tab = "text" | "url";
 export function NewDocumentModal({
   open,
   onClose,
+  knowledgeBaseId,
 }: {
   open: boolean;
   onClose: () => void;
+  knowledgeBaseId?: string;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("text");
@@ -57,8 +59,8 @@ export function NewDocumentModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           tab === "text"
-            ? { sourceType: "text", title: title.trim() || undefined, content }
-            : { sourceType: "url", url }
+            ? { sourceType: "text", title: title.trim() || undefined, content, knowledgeBaseId }
+            : { sourceType: "url", url, knowledgeBaseId }
         ),
       });
 

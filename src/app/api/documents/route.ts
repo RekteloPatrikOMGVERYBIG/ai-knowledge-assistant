@@ -12,6 +12,7 @@ type CreateDocumentBody = {
   title?: string;
   content?: string;
   url?: string;
+  knowledgeBaseId?: string;
 };
 
 export async function POST(request: NextRequest) {
@@ -32,6 +33,21 @@ export async function POST(request: NextRequest) {
   }
 
   const { sourceType } = body;
+
+  if (body.knowledgeBaseId) {
+    const { data: knowledgeBase } = await supabase
+      .from("knowledge_bases")
+      .select("id")
+      .eq("id", body.knowledgeBaseId)
+      .single();
+
+    if (!knowledgeBase) {
+      return NextResponse.json(
+        { error: "Knowledge base not found" },
+        { status: 404 }
+      );
+    }
+  }
 
   if (sourceType !== "text" && sourceType !== "url") {
     return NextResponse.json(
@@ -97,6 +113,7 @@ export async function POST(request: NextRequest) {
       source_url: sourceUrl,
       content,
       status: "processing",
+      knowledge_base_id: body.knowledgeBaseId ?? null,
     })
     .select()
     .single();
@@ -155,7 +172,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -167,10 +184,17 @@ export async function GET() {
 
   // Regular client here (not admin) — RLS already scopes this to the
   // user's own documents, no need to filter manually.
-  const { data: documents, error } = await supabase
+  const knowledgeBaseId = new URL(request.url).searchParams.get("knowledgeBaseId");
+  let query = supabase
     .from("documents")
-    .select("id, title, source_type, source_url, status, created_at")
+    .select("id, title, source_type, source_url, status, created_at, knowledge_base_id")
     .order("created_at", { ascending: false });
+
+  if (knowledgeBaseId) {
+    query = query.eq("knowledge_base_id", knowledgeBaseId);
+  }
+
+  const { data: documents, error } = await query;
 
   if (error) {
     return NextResponse.json(

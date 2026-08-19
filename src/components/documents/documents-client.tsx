@@ -4,11 +4,16 @@ import { useState, useMemo } from "react";
 import type { Document } from "@/lib/types";
 import { DocumentCard } from "./document-card";
 import { NewDocumentModal } from "./new-document-modal";
+import Link from "next/link";
 
 export function DocumentsClient({
   initialDocuments,
+  knowledgeBaseId,
+  knowledgeBaseName,
 }: {
   initialDocuments: Document[];
+  knowledgeBaseId?: string;
+  knowledgeBaseName?: string;
 }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -26,17 +31,24 @@ export function DocumentsClient({
     <div className="p-8">
       <div className="mb-6 flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-white">Documents</h1>
+          <h1 className="text-2xl font-semibold text-white">{knowledgeBaseName ?? "Documents"}</h1>
           <p className="mt-1 text-sm text-slate-400">
-            Add text or a link to start asking questions
+            {knowledgeBaseName ? "Add documents, then ask one question across all of them" : "Add text or a link to start asking questions"}
           </p>
         </div>
-        <button
-          onClick={() => setModalOpen(true)}
-          className="shrink-0 rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-indigo-500/25 transition hover:opacity-90"
-        >
-          + New document
-        </button>
+        <div className="flex gap-2">
+          {knowledgeBaseId && (
+            <Link href={`/dashboard/knowledge-bases/${knowledgeBaseId}/chat`} className="rounded-lg border border-indigo-400/40 px-4 py-2.5 text-sm font-medium text-indigo-200 transition hover:bg-indigo-500/10">
+              Open chat
+            </Link>
+          )}
+          <button
+            onClick={() => setModalOpen(true)}
+            className="shrink-0 rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-indigo-500/25 transition hover:opacity-90"
+          >
+            + New document
+          </button>
+        </div>
       </div>
 
       {initialDocuments.length > 0 && (
@@ -102,7 +114,7 @@ export function DocumentsClient({
         </div>
       )}
 
-      <NewDocumentModal open={modalOpen} onClose={() => setModalOpen(false)} />
+      <NewDocumentModal knowledgeBaseId={knowledgeBaseId} open={modalOpen} onClose={() => setModalOpen(false)} />
     </div>
   );
 }
