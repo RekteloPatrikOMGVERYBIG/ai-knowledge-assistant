@@ -8,12 +8,25 @@ export const maxDuration = 30;
 
 const CHAT_MODEL = "gemini-3.6-flash";
 const MATCH_COUNT = 5;
+const CITATION_EXCERPT_LENGTH = 280;
 
 type ChatRequestBody = {
   documentId: string;
   chatId?: string;
   message: string;
 };
+
+type RetrievedChunk = {
+  content: string;
+};
+
+function formatCitationExcerpt(content: string): string {
+  const normalizedContent = content.replace(/\s+/g, " ").trim();
+
+  return normalizedContent.length > CITATION_EXCERPT_LENGTH
+    ? `${normalizedContent.slice(0, CITATION_EXCERPT_LENGTH).trimEnd()}…`
+    : normalizedContent;
+}
 
 /**
  * Retries generation on transient 503 (model overloaded) errors with
@@ -126,6 +139,19 @@ export async function POST(request: NextRequest) {
       );
     }
     chatId = newChat.id;
+  } else {
+    // A chat id comes from the client, so verify it belongs to this user and
+    // document before allowing a new message to be added to it.
+    const { data: existingChat } = await supabase
+      .from("chats")
+      .select("id")
+      .eq("id", chatId)
+      .eq("document_id", documentId)
+      .single();
+
+    if (!existingChat) {
+      return NextResponse.json({ error: "Chat not found" }, { status: 404 });
+    }
   }
 
   // Save the user's message immediately.
@@ -136,7 +162,7 @@ export async function POST(request: NextRequest) {
   });
 
   // --- Retrieval step ---
-  let contextChunks: string[] = [];
+  let contextChunks: RetrievedChunk[] = [];
   try {
     const [queryEmbedding] = await generateEmbeddings([message.trim()]);
 
@@ -153,7 +179,7 @@ export async function POST(request: NextRequest) {
       throw new Error(matchError.message);
     }
 
-    contextChunks = (matches ?? []).map((m: { content: string }) => m.content);
+    contextChunks = (matches ?? []) as RetrievedChunk[];
   } catch (error) {
     console.error("Retrieval failed:", error);
     return NextResponse.json(
@@ -172,10 +198,10 @@ export async function POST(request: NextRequest) {
   // --- Generation step ---
   const systemPrompt = `You are a helpful assistant answering questions about a specific document.
 Only use the provided context to answer. If the answer is not in the context, say you don't know based on the document.
-Keep answers concise and directly relevant to the question.
+Keep answers concise and directly relevant to the question. Cite every factual claim with the relevant context number in square brackets, for example: "The trial lasts 14 days. [2]". Never cite a number that is not in the provided context.
 
 Context from the document:
-${contextChunks.map((c, i) => `[${i + 1}] ${c}`).join("\n\n")}`;
+${contextChunks.map((chunk, i) => `[${i + 1}] ${chunk.content}`).join("\n\n")}`;
 
   let assistantReply: string;
   try {
@@ -187,6 +213,14 @@ ${contextChunks.map((c, i) => `[${i + 1}] ${c}`).join("\n\n")}`;
       { status: 500 }
     );
   }
+
+  const citations = contextChunks
+    .map(
+      (chunk, index) =>
+        `[${index + 1}] ${formatCitationExcerpt(chunk.content)}`
+    )
+    .join("\n");
+  assistantReply = `${assistantReply.trim()}\n\nSources from this document:\n${citations}`;
 
   const { data: savedMessage, error: saveError } = await admin
     .from("messages")

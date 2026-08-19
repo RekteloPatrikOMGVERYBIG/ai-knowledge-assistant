@@ -2,6 +2,7 @@ import type { ChatMessage as ChatMessageType } from "@/lib/types";
 
 export function ChatMessageItem({ message }: { message: ChatMessageType }) {
   const isUser = message.role === "user";
+  const [answer, sources] = message.content.split("\n\nSources from this document:\n");
 
   return (
     <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
@@ -12,7 +13,15 @@ export function ChatMessageItem({ message }: { message: ChatMessageType }) {
             : "border border-white/10 bg-white/5 text-slate-200"
         }`}
       >
-        <p className="whitespace-pre-wrap">{message.content}</p>
+        <p className="whitespace-pre-wrap">{isUser ? message.content : answer}</p>
+        {!isUser && sources && (
+          <details className="mt-3 border-t border-white/10 pt-2 text-xs text-slate-400">
+            <summary className="cursor-pointer select-none font-medium text-indigo-300 hover:text-indigo-200">
+              View retrieved sources
+            </summary>
+            <p className="mt-2 whitespace-pre-wrap leading-5">{sources}</p>
+          </details>
+        )}
       </div>
     </div>
   );

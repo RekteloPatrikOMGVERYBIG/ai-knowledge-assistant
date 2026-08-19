@@ -36,7 +36,7 @@ export default async function DocumentPage({
             .from("messages")
             .select("id, role, content, created_at")
             .eq("chat_id", existingChat)
-            .order("craeted_at", { ascending: true});
+            .order("created_at", { ascending: true});
 
         messages = (chatMessages as ChatMessage[]) ?? [];
     }
